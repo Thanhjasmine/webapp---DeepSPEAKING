@@ -63,7 +63,7 @@ function grammar(el, part, done) {
 /* Từ vựng */
 function vocab(el, part, done) {
   const seen = new Set();
-  el.innerHTML = `<h2>${part.vocab.length} từ và cụm từ</h2><p class="hint">Bấm thẻ để xem nghĩa. Lật hết thẻ là xong bước này. Từ lẻ đọc bằng giọng máy.</p>${accents()}
+  el.innerHTML = `<h2>${part.vocab.length} từ và cụm từ</h2><p class="hint">Bấm thẻ để xem nghĩa. Lật hết thẻ là xong bước này. Bạn chọn giọng Mỹ hoặc giọng Anh cho từ vựng.</p>${accents()}
   <div class="cards">${part.vocab.map((v, i) => `<div class="card" data-i="${i}"><button class="face" aria-expanded="false">
     <b lang="en">${esc(v.en)}</b><i>${esc(v.ipa)}</i><span class="more" hidden><strong>${esc(v.vi)}</strong>${v.ex ? `<span lang="en">${esc(v.ex)}</span><small>${esc(v.exVi)}</small>` : ''}</span></button>
     <button class="round" aria-label="Nghe ${esc(v.en)}">${icon('sound')}</button></div>`).join('')}</div>`;
@@ -83,7 +83,7 @@ function vocab(el, part, done) {
 
 /* Thanh cài đặt nghe */
 const RATES = [0.7, 0.85, 1];
-const accents = () => `<div class="bar"><div class="seg" role="group" aria-label="Giọng đọc từ">${[['en-US', 'Giọng Mỹ'], ['en-GB', 'Giọng Anh']].map(([v, n]) =>
+const accents = () => `<div class="bar"><div class="seg" role="group" aria-label="Giọng đọc từ vựng">${[['en-US', 'Giọng Mỹ'], ['en-GB', 'Giọng Anh']].map(([v, n]) =>
   `<button data-set="accent" data-v="${v}" aria-pressed="${settings.accent === v}">${n}</button>`).join('')}</div></div>`;
 function bar(toggles = true) {
   return `<div class="bar"><div class="seg" role="group" aria-label="Tốc độ">${RATES.map(r => `<button data-set="rate" data-v="${r}" aria-pressed="${settings.rate === r}">${String(r).replace('.', ',')}x</button>`).join('')}</div>
@@ -94,6 +94,7 @@ function barClick(e, el) {
   const b = e.target.closest('[data-set]');
   if (!b) return false;
   set(b.dataset.set, b.dataset.set === 'rate' ? +b.dataset.v : b.dataset.v);
+  if (b.dataset.set === 'accent') preload(media);
   el.querySelectorAll(`[data-set=${b.dataset.set}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
   return true;
 }
