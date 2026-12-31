@@ -1,0 +1,22 @@
+/* Màu riêng của chủ đề và bài học: --c đậm, --cb sáng, --ct nhạt (js/colors.js).
+   Nút vàng vẫn là việc cần bấm tiếp; ngọc và đỏ vẫn là đúng và sai. */
+.nums button{background:var(--cb);color:var(--navy)}.nums button:hover{background:#fff}
+.nums .now,.nums .now:hover{background:var(--amber);box-shadow:0 0 0 3px var(--navy2),0 0 0 5px #fff}.nums .did,.nums .did:hover{background:#fff;color:var(--teal)}
+.path details{background:#fff}.path summary{background:var(--ct)}.path summary:hover{box-shadow:inset 0 0 0 2px var(--c)}
+.path details[open]>summary{border-radius:var(--r) var(--r) 0 0}
+.path .no{background:var(--c)}.path .no.did .i{padding:0;width:20px;height:20px;background:none}
+.open-topic{outline-color:var(--c)}.open-topic>.in{padding-top:18px}
+.path .les{border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}.path .les summary{border-radius:14px}.path .les[open]>summary{border-radius:14px 14px 0 0}
+.path .steps{padding-top:8px}.path .steps a{background:none}.path .steps a:hover{background:var(--ct)}.path .steps a>.i:first-child{color:var(--c)}.path .steps .did>.i:first-child{color:#fff;background:var(--c)}.path .steps em{color:var(--c)}
+
+.colored .lesson-head{background:var(--c)}.colored .lesson-head p,.colored .lesson-head .back,.colored .tabs a{color:#fff}
+.colored .lesson-head .back{background:none;font-weight:400}
+.colored .tabs a[aria-current]{color:var(--c)}.colored .tabs .did .i{color:#fff}.colored .tabs .did[aria-current] .i{color:var(--c)}
+.colored .lesson-head :focus-visible{outline-color:#fff;outline-offset:-3px}.colored .tabs a[aria-current]:focus-visible{outline-color:var(--c)}
+.colored .round,.colored .hear,.colored .seg [aria-pressed=true],.colored .menu .fresh{background:var(--c)}.colored .menu .fresh small{color:#fff}
+.colored .hear:hover,.colored .round:hover{filter:brightness(.88)}
+.colored .card.open{outline-color:var(--c)}.colored .card.open .face{background:var(--ct)}
+.colored .lines .on,.colored .lines .on:hover,.colored .lines button:hover{background:var(--ct)}.colored .lines .on{box-shadow:inset 0 0 0 2px var(--c)}
+.colored .lines button>.i,.colored .sum .i{color:var(--c)}
+.colored .ghost{border-color:var(--c);color:var(--c)}
+.colored .memo .back,.colored .memo button:hover .back{background:var(--c);color:#fff}

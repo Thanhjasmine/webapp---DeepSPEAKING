@@ -33,7 +33,7 @@
 .ball::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:46px;background:#10233f66}
 .bal:nth-child(1){--c:#e4572e}.bal:nth-child(2){--c:#1e88e5}.bal:nth-child(3){--c:#ffb81c}.bal:nth-child(4){--c:#0a9a94}
 @keyframes rise{to{top:-45%}}
-.no{opacity:.4}.no .ball{animation:shake .35s}.over .bal{animation-play-state:paused}.burst .ball{animation:burst .35s forwards}
+.bal.no{opacity:.4}.bal.no .ball{animation:shake .35s}.over .bal{animation-play-state:paused}.burst .ball{animation:burst .35s forwards}
 @keyframes burst{to{transform:scale(1.6);opacity:0}}
 @media(max-width:600px){.pics{grid-template-columns:1fr 1fr}.memo{grid-template-columns:repeat(3,1fr);gap:9px}.menu{grid-template-columns:1fr 1fr}}
 /* Người dùng tắt chuyển động: bóng đứng yên, không có pháo giấy */

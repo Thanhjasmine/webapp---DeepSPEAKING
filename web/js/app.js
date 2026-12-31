@@ -2,6 +2,7 @@ import { esc, icon } from './ui.js';
 import { stepsOf, lesson, leave } from './lesson.js';
 import { isDone, lessonDone, scoreOf } from './store.js';
 import { sayLine } from './voice.js';
+import { topicColor, lessonColor } from './colors.js';
 
 const PRICE = '499.000đ', OLD = '999.000đ';
 const root = document.getElementById('app');
@@ -33,7 +34,7 @@ async function path() {
   root.innerHTML = `<header class="path-head"><div class="wrap"><h1>Lộ trình 30 chủ đề</h1><div class="prog">
     <div class="row between"><b>Chủ đề 1: đã học ${n}/${all} bài mẫu</b><a class="btn" href="${start(1, nx)}">${n ? 'Học tiếp' : 'Bắt đầu học'}${icon('right')}</a></div>
     <div class="meter" role="progressbar" aria-label="Tiến độ" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${n}"><span style="width:${n / all * 100}%"></span></div>
-    <div class="nums">${topics.map(x => `<button data-go="${x.n}" class="${both(x) ? 'did' : x.n === 1 ? 'now' : ''}" aria-label="Chủ đề ${x.n}: ${esc(x.vi)}${x.trial ? '' : ', đang khóa'}">${both(x) ? icon('check') : x.n}</button>`).join('')}</div>
+    <div class="nums">${topics.map(x => `<button data-go="${x.n}" style="${topicColor(x.n)}" class="${both(x) ? 'did' : x.n === 1 ? 'now' : ''}" aria-label="Chủ đề ${x.n}: ${esc(x.vi)}${x.trial ? '' : ', đang khóa'}">${both(x) ? icon('check') : x.n}</button>`).join('')}</div>
   </div></div></header>
   <div class="wrap path">${groups.map((g, i) => `<section><h2>Chủ đề ${i * 5 + 1} đến ${i * 5 + 5}</h2>${g.map(x => card(x, d, both(x))).join('')}</section>`).join('')}</div>`;
   root.querySelector('.nums').onclick = e => {
@@ -46,11 +47,11 @@ function card(x, d, done) {
   const state = done ? '<span class="tag did">Đã học</span>' : x.ready ? '<span class="tag now">Học thử</span>' : x.trial ? '<span class="tag">Học thử, sắp có</span>' : '';
   const inside = x.ready ? d.parts.map((p, i) => `<div class="part"><h3>Phần ${i + 1}: ${esc(p.title)}</h3>${p.lessons.map(L => {
     const key = `${x.n}-${L.id}`, ss = stepsOf(L), did = ss.filter(s => isDone(`${key}-${s.id}`)), ok = lessonDone(key);
-    return `<details class="les"><summary><span class="no ${ok ? 'did' : ''}">${ok ? icon('check') : `Bài ${L.id.split('-')[1]}`}</span><span class="name"><b lang="en">${esc(L.title)}</b><small>${esc(L.vi)}</small></span><span class="count">${did.length}/${ss.length}</span><span class="more">${icon('down')}</span></summary>
+    return `<details class="les" style="${lessonColor(x.n, ...L.id.split('-').map(Number))}"><summary><span class="no ${ok ? 'did' : ''}">${ok ? icon('check') : `Bài ${L.id.split('-')[1]}`}</span><span class="name"><b lang="en">${esc(L.title)}</b><small>${esc(L.vi)}</small></span><span class="count">${did.length}/${ss.length}</span><span class="more">${icon('down')}</span></summary>
     <div class="steps">${ss.map(s => { const id = `${key}-${s.id}`; return `<a href="#bai-${id}" class="${isDone(id) ? 'did' : ''}">${icon(isDone(id) ? 'check' : s.icon)}<span><b>${s.name}</b><small>${s.about}</small></span>${isDone(id) ? `<em>${scoreOf(id)}</em>` : icon('right')}</a>`; }).join('')}</div></details>`;
   }).join('')}</div>`).join('') : x.trial ? '<p>Chủ đề này sẽ mở miễn phí. Nội dung đang được soạn.</p>'
     : '<p>Đăng ký để mở toàn bộ 30 chủ đề.</p><a class="btn" href="#gia">Xem cách đăng ký</a>';
-  return `<details id="t${x.n}" class="${x.ready ? 'open-topic' : ''}" ${x.ready ? 'open' : ''}><summary><span class="no">${x.trial ? '' : icon('lock')}${x.n}</span><span class="name"><b>${esc(x.vi)}</b><small lang="en">${esc(x.en)}</small></span>${state}<span class="more">${icon('down')}</span></summary><div class="in">${inside}</div></details>`;
+  return `<details id="t${x.n}" style="${topicColor(x.n)}" class="${x.ready ? 'open-topic' : ''}" ${x.ready ? 'open' : ''}><summary><span class="no">${x.trial ? '' : icon('lock')}${x.n}</span><span class="name"><b>${esc(x.vi)}</b><small lang="en">${esc(x.en)}</small></span>${state}<span class="more">${icon('down')}</span></summary><div class="in">${inside}</div></details>`;
 }
 
 function price() {
@@ -73,6 +74,7 @@ function price() {
 
 async function route() {
   leave();
+  root.className = ''; root.removeAttribute('style');
   const h = location.hash.slice(1), m = h.match(/^bai-(\d+)-([12])-(\d+)-([a-z-]+)$/);
   document.querySelectorAll('.top nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (h || 'trang-chu')));
   if (!topics) { root.innerHTML = '<div class="wrap"><p class="note">Chưa tải được bài học. Bạn tải lại trang nhé.</p></div>'; return; }
@@ -83,6 +85,7 @@ async function route() {
       const d = await load(t.n), L = lessonsOf(d).find(L => L.id === `${m[2]}-${m[3]}`);
       if (location.hash.slice(1) !== h) return;
       if (!L || !(m[4] === 'ket-qua' || stepsOf(L).some(s => s.id === m[4]))) { location.hash = 'lo-trinh'; return; }
+      root.className = 'colored'; root.style.cssText = lessonColor(t.n, +m[2], +m[3]);
       lesson(root, t, d, +m[2], +m[3], m[4]);
     } else if (h === 'gia') price();
     else if (h === 'lo-trinh') await path();
