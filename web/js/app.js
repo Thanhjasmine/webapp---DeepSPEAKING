@@ -2,6 +2,7 @@ import { esc, icon } from './ui.js';
 import { stepsOf, lesson, leave } from './lesson.js';
 import { isDone, lessonDone, scoreOf } from './store.js';
 import { sayLine } from './voice.js';
+import { owner } from './owner.js';
 
 const PRICE = '499.000đ', OLD = '999.000đ';
 const root = document.getElementById('app');
@@ -86,6 +87,12 @@ async function route() {
       if (!L || !(m[4] === 'ket-qua' || stepsOf(L).some(s => s.id === m[4]))) { location.hash = 'lo-trinh'; return; }
       root.className = `p${m[2]}`;
       lesson(root, t, d, +m[2], +m[3], m[4]);
+    } else if (h === 'quan-ly') {
+      root.innerHTML = '<div class="wrap"><p class="note">Đang mở trang quản lý…</p></div>';
+      const ok = await owner, page = ok && await import('./admin.js');
+      if (location.hash.slice(1) !== h) return;
+      if (!ok) { location.hash = 'trang-chu'; return; }
+      page.admin(root, topics);
     } else if (h === 'gia') price();
     else if (h === 'lo-trinh') await path();
     else await home();
@@ -93,4 +100,5 @@ async function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+owner.then(ok => { document.getElementById('tab-admin').hidden = !ok; });
 route();
