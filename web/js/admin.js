@@ -1,19 +1,33 @@
 // Tab Quản lý, chỉ hiện với chủ app.
 import { esc, icon } from './ui.js';
+import { report } from './report.js';
 import { load, save, sample, over, setLock, find } from './students.js';
 
 const VIEWS = [['all', 'Tất cả'], ['check', 'Cần kiểm tra'], ['locked', 'Đã khóa']];
 const ago = n => n === 0 ? 'Dùng hôm nay' : n === 1 ? 'Dùng hôm qua' : `Dùng ${n} ngày trước`;
 
+const TABS = [['students', 'Học viên'], ['report', 'Báo cáo affiliate']];
 export function admin(root, topics) {
+  root.innerHTML = `<div class="wrap admin"><h1>Quản lý</h1><div class="seg tabs" role="group" aria-label="Mục quản lý">${TABS.map(([k, name]) => `<button data-tab="${k}">${name}</button>`).join('')}</div><div class="tab-body"></div></div>`;
+  const show = k => {
+    root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k));
+    const old = root.querySelector('.tab-body'), body = old.cloneNode(false);
+    old.replaceWith(body);
+    if (k === 'report') report(body); else students(body, topics);
+  };
+  root.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); };
+  show('students');
+}
+
+function students(root, topics) {
   let d = load(), view = 'all', q = '';
   const open = new Set();
-  root.innerHTML = `<div class="wrap admin"><h1>Quản lý học viên</h1>
+  root.innerHTML = `
     <div class="demo"><p><b>Đây là học viên mẫu.</b> Các nút bấm thử được, nhưng chưa khóa hay đăng xuất ai thật. Xin đừng nhập thông tin học viên thật vào bản này.</p><button class="ghost small" data-act="reset">Đặt lại dữ liệu mẫu</button></div>
     <div class="bar"><div class="seg" role="group" aria-label="Lọc học viên"></div>
     <label class="limit">Tối đa <select>${[1, 2, 3, 4].map(n => `<option>${n}</option>`).join('')}</select> thiết bị mỗi tài khoản</label></div>
     <label class="sr" for="tim">Tìm học viên</label><input id="tim" type="search" placeholder="Tìm theo tên, email hoặc số điện thoại" autocomplete="off">
-    <p class="sr" role="status"></p><ul class="students"></ul></div>`;
+    <p class="sr" role="status"></p><ul class="students"></ul>`;
   const $ = s => root.querySelector(s), ul = $('.students'), say = t => { $('[role=status]').textContent = t; };
 
   const row = s => {
@@ -35,7 +49,7 @@ export function admin(root, topics) {
     const list = find(d, view, q);
     ul.innerHTML = list.map(row).join('') || `<li class="none">${q ? 'Không tìm thấy học viên nào.' : view === 'check' ? 'Không có tài khoản nào vượt số thiết bị.' : 'Chưa có tài khoản nào bị khóa.'}</li>`;
   }
-  $('.admin').onclick = e => {
+  root.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.view) { view = b.dataset.view; draw(); $(`[data-view=${view}]`).focus(); return; }
     const act = b.dataset.act;
