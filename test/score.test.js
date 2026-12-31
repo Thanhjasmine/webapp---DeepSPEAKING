@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { compare } from '../web/js/score.js';
+import { compare, tip } from '../web/js/score.js';
 
 test('câu đúng được 100, không phân biệt dấu câu và chữ hoa', () => {
   assert.equal(compare('Yes, I always have breakfast.', 'yes i always have breakfast').score, 100);
@@ -39,4 +39,20 @@ test('không có bài khóa nào nằm trong mã nguồn công khai', () => {
 test('a.m., p.m. viết kiểu nào cũng đúng', () => {
   for (const s of ['I usually get up at 5 am', 'I usually get up at five a m', 'i usually get up at 5:00 a.m.']) assert.equal(compare('I usually get up at 5 a.m.', s).score, 100, s);
   assert.equal(compare('I usually have breakfast at 7:30 a.m.', 'I usually have breakfast at 7:30 AM').score, 100);
+});
+
+test('mọi điểm bị trừ đều có lỗi được chỉ ra', () => {
+  const f = s => compare('I usually get up at 5 a.m.', s);
+  assert.equal(f('um I usually get up at 5 a.m.').score, 88);
+  assert.deepEqual(f('um I usually get up at 5 a.m.').fixes, [{ want: '', got: 'um' }]);
+  assert.deepEqual(f('I usual get up at 5am').fixes, [{ at: 1, want: 'usually', got: 'usual' }]);
+  assert.deepEqual(f('I usually get up at five').fixes, [{ at: 6, want: 'a.m.', got: '' }]);
+  assert.deepEqual(compare('Then, I brush my teeth.', 'then I brush my tea').fixes, [{ at: 4, want: 'teeth', got: 'tea' }]);
+  for (const s of ['', 'get', 'I usually get up', 'up get usually I', 'yes I usually got up at 9 pm today']) { const r = f(s); assert.equal(r.score < 100, r.fixes.length > 0, s); }
+  assert.deepEqual(f('I usually get up at 5 a.m.').fixes, []);
+});
+test('gợi ý sửa đúng loại lỗi', () => {
+  assert.match(tip({ want: 'takes', got: 'take' }), /âm “s”/);
+  assert.match(tip({ want: 'three', got: 'tree' }), /“th”/);
+  assert.match(tip({ want: '', got: 'um' }), /đệm/);
 });

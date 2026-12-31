@@ -92,6 +92,7 @@ form{display:grid;gap:10px}label{font-weight:500}textarea,input:not([type=checkb
 .say{font-size:clamp(22px,3.4vw,30px);line-height:1.3;font-weight:700;text-wrap:balance}.mean{color:var(--soft);font-size:17px}
 .speak{display:grid;gap:14px}.rec{background:var(--teal);color:#fff;min-height:56px;padding-inline:26px}.rec:hover{background:#08625f}.rec:disabled{opacity:.6}.live{background:var(--red);animation:pulse 1.4s infinite}.live:hover{background:var(--red)}
 @keyframes pulse{50%{box-shadow:0 0 0 9px #b3303c2e}}
+.fix{display:grid;gap:8px}.fix li{background:#fff;border-radius:12px;padding:10px 14px}.fix li>p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:18px}.fix s{color:var(--red)}.fix b{color:var(--good)}.small{min-height:44px;padding:4px 14px;font-size:15px}.coach{display:grid;gap:8px}.coach:empty{display:none}.out>.ghost{justify-self:start}
 audio{width:100%;height:44px;margin-top:4px}
 .tips{list-style:disc;padding-left:22px}
 .chat{display:grid;gap:10px}.chat p{background:var(--cream);border-radius:16px 16px 16px 4px;padding:10px 14px;margin-right:12%}.chat .me{background:#d5f5f3;border-radius:16px 16px 4px 16px;margin:0 0 0 12%}.chat em{font-style:normal;font-size:14px;color:var(--soft);display:block}.chat b{font-weight:500;display:block}.q{color:var(--soft)}

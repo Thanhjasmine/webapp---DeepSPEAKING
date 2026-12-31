@@ -16,6 +16,8 @@ export function parts(word) {
   if (SHORT[w]) return SHORT[w].split(' ');
   const time = w.match(/^(\d{1,2}):(\d{2})$/);
   if (time) return (number(+time[1]) + (+time[2] ? ' ' + number(+time[2]) : '')).split(' ');
+  const ap = w.match(/^(\d{1,2}(?::\d{2})?)([ap]m)$/); // 5am, 7:30pm
+  if (ap) return [...parts(ap[1]), ap[2]];
   if (/^\d+$/.test(w)) return number(+w).split(' ');
   return [w.replace(/[':]/g, '')].filter(Boolean);
 }
@@ -31,16 +33,36 @@ export function compare(target, said) {
   const L = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--)
     L[i][j] = flat[i].p === heard[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const hit = new Array(m).fill(false), extra = [];
+  const hit = new Array(m).fill(false), extra = [], gaps = [{ want: [], got: [] }];
+  const miss = () => { const w = flat[i++].i, g = gaps.at(-1).want; if (!g.includes(w)) g.push(w); }, more = () => { extra.push(heard[j]); gaps.at(-1).got.push(heard[j++]); };
   let i = 0, j = 0;
   while (i < m && j < n) {
-    if (flat[i].p === heard[j]) { hit[i] = true; i++; j++; }
-    else if (L[i + 1][j] >= L[i][j + 1]) i++;
-    else extra.push(heard[j++]);
+    if (flat[i].p === heard[j]) { hit[i] = true; i++; j++; gaps.push({ want: [], got: [] }); }
+    else if (L[i + 1][j] >= L[i][j + 1]) miss();
+    else more();
   }
-  while (j < n) extra.push(heard[j++]);
+  while (i < m) miss();
+  while (j < n) more();
   const result = words.map((text, k) => ({ text, ok: flat.every((f, x) => f.i !== k || hit[x]) }));
   const matched = hit.filter(Boolean).length;
   const score = m ? Math.round(100 * matched / Math.max(m, matched + extra.length)) : 0;
-  return { words: result, extra, score };
+  // Lỗi theo thứ tự trong câu. want: từ cần nói (at: vị trí), got: từ máy nghe được. Thiếu một vế là bỏ sót hoặc nói thừa.
+  const fixes = gaps.flatMap(({ want, got }) => {
+    const out = want.map((w, k) => ({ at: w, want: words[w].replace(/^[^\w]+|[^\w.]+$|(?<![ap]\.m)\.$/gi, ''), got: got[k] || '' }));
+    return got.length > want.length ? [...out, { want: '', got: got.slice(want.length).join(' ') }] : out;
+  });
+  return { words: result, extra, score, fixes };
+}
+
+const LIGHT = 'a an the to at in on of for and or do does is are am my your'.split(' ');
+// Gợi ý ngắn cho một lỗi, dựa trên lỗi người Việt hay gặp. Chỉ là phỏng đoán từ chữ máy nghe được.
+export function tip({ want, got }) {
+  const w = want.toLowerCase(), g = got.toLowerCase();
+  if (!w) return /^(um+|uh+|er+|ah+|hmm+)( |$)/.test(g) ? 'Tiếng đệm khi ngập ngừng. Bạn tạm dừng im lặng thay vì nói ra.' : 'Câu mẫu không có phần này.';
+  if (!g) return LIGHT.includes(w) ? 'Từ ngắn, đọc lướt nhẹ nhưng không bỏ hẳn.' : 'Máy chưa nghe thấy từ này. Bạn nói chậm và rõ hơn.';
+  if (w === g + 's' || w === g + 'es') return 'Nhớ bật âm “s” ở cuối từ.';
+  if (g === w + 's' || g === w + 'es') return 'Từ này không có “s” ở cuối.';
+  if (w.length > g.length && w.startsWith(g)) return 'Có thể bạn chưa bật rõ âm cuối.';
+  if (w.includes('th') && !g.includes('th')) return 'Âm “th”: đặt đầu lưỡi chạm nhẹ giữa hai hàm răng rồi đẩy hơi.';
+  return 'Nghe lại từ này rồi nói theo vài lần.';
 }

@@ -191,13 +191,13 @@ function speak(el, part, done) {
     <p class="say" lang="en">${esc(l.en)}</p><p class="ipa-line">${esc(l.ipa)}</p><p class="mean">${esc(l.vi)}</p>
     <button class="hear">${icon('sound')}Nghe câu mẫu</button><div id="sp"></div>
     <div class="row between"><button class="ghost" id="prev" ${i ? '' : 'disabled'}>${icon('left')}Câu trước</button><button class="ghost" id="next" ${i < part.lines.length - 1 ? '' : 'disabled'}>Câu sau${icon('right')}</button></div></div>`;
-    speaker(el.querySelector('#sp'), { target: l.en, onScore: got });
+    speaker(el.querySelector('#sp'), { target: l.en, ipa: l.ipa, onScore: got });
   };
   // Nói cả bài theo gợi ý
   const free = () => {
     el.innerHTML = `${top()}<div class="panel"><p class="say">${esc(part.vi)}</p><p class="mean">Nói theo gợi ý, dùng câu của riêng bạn. Không cần đúng từng chữ như bài mẫu.${mock(part, 'outline')}</p>
     <ul class="tips">${part.outline.map(o => `<li>${esc(o)}</li>`).join('')}</ul><p>Cụm từ nên dùng: <b lang="en">${part.vocab.map(v => esc(v.en)).join(', ')}</b></p><div id="sp"></div></div>`;
-    speaker(el.querySelector('#sp'), { long: true, free: true, target: '', onScore: s => done(s) });
+    speaker(el.querySelector('#sp'), { long: true, free: true, target: '', topic: part.title, onScore: s => done(s) });
   };
   // Đóng vai: app đọc vai kia, người học nói vai của mình
   let turn = -1;
@@ -215,7 +215,7 @@ function speak(el, part, done) {
       chat.insertAdjacentHTML('beforeend', `<p class="${me ? 'me' : ''}"><em>${esc(part.roles[l.who])}</em>${me ? `<span class="q">${esc(l.vi)}</span><b hidden lang="en">${esc(l.en)}</b>` : `<b lang="en">${esc(l.en)}</b>`}</p>`);
       const last = chat.lastElementChild; last.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       if (!me) { await read(l); if (turn === run && el.isConnected && chat.isConnected) step(n + 1); return; }
-      speaker(sp, { target: l.en, onScore: () => { last.querySelector('b').hidden = false; } });
+      speaker(sp, { target: l.en, ipa: l.ipa, onScore: () => { last.querySelector('b').hidden = false; } });
       go.innerHTML = `<button class="ghost" id="peek">Xem câu mẫu</button><button class="btn" id="on">Câu tiếp${icon('right')}</button>`;
       go.querySelector('#peek').onclick = () => { last.querySelector('b').hidden = false; read(l); };
       go.querySelector('#on').onclick = () => { abort(); last.querySelector('b').hidden = false; step(n + 1); };
@@ -257,7 +257,7 @@ function reflex(el, part, done) {
     <div class="row" id="self"><button class="ghost" data-r="100">Mình nói đúng</button><button class="ghost" data-r="0">Mình chưa nói được</button></div></div>
     <div class="row between"><button class="ghost" id="reveal">Xem đáp án</button><button class="btn" id="on">Câu tiếp${icon('right')}</button></div></div>`;
     const reveal = () => { clearInterval(timer); el.querySelector('.clock')?.classList.add('off'); const a = el.querySelector('.answer'); if (a) a.hidden = false; };
-    speaker(el.querySelector('#sp'), { target: l.en, onStart: () => { clearInterval(timer); el.querySelector('.clock').classList.add('off'); }, onScore: s => { scores[i] = s; reveal(); el.querySelector('#self').hidden = true; } });
+    speaker(el.querySelector('#sp'), { target: l.en, ipa: l.ipa, onStart: () => { clearInterval(timer); el.querySelector('.clock').classList.add('off'); }, onScore: s => { scores[i] = s; reveal(); el.querySelector('#self').hidden = true; } });
     timer = setInterval(reveal, secs * 1000);
     el.querySelector('#reveal').onclick = reveal;
   };
