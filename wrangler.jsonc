@@ -1,0 +1,6 @@
+// Cloudflare đăng thư mục docs/ (chỉ có bài học thử). Tạo lại docs/ bằng scripts/build-site.mjs.
+{
+  "name": "deepspeaking",
+  "compatibility_date": "2026-12-30",
+  "assets": { "directory": "./docs/" }
+}
