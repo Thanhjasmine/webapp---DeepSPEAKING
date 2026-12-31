@@ -63,7 +63,7 @@ function grammar(el, part, done) {
 /* Từ vựng */
 function vocab(el, part, done) {
   const seen = new Set();
-  el.innerHTML = `<h2>${part.vocab.length} từ và cụm từ</h2><p class="hint">Bấm thẻ để xem nghĩa. Lật hết thẻ là xong bước này. Bạn chọn giọng Mỹ hoặc giọng Anh cho từ vựng.</p>${accents()}
+  el.innerHTML = `<h2>${part.vocab.length} từ và cụm từ</h2><p class="hint">Bấm thẻ để xem nghĩa. Lật hết thẻ là xong bước này. Bạn chọn được giọng Mỹ hoặc giọng Anh.</p>${accents()}
   <div class="cards">${part.vocab.map((v, i) => `<div class="card" data-i="${i}"><button class="face" aria-expanded="false">
     <b lang="en">${esc(v.en)}</b><i>${esc(v.ipa)}</i><span class="more" hidden><strong>${esc(v.vi)}</strong>${v.ex ? `<span lang="en">${esc(v.ex)}</span><small>${esc(v.exVi)}</small>` : ''}</span></button>
     <button class="round" aria-label="Nghe ${esc(v.en)}">${icon('sound')}</button></div>`).join('')}</div>`;
@@ -83,7 +83,7 @@ function vocab(el, part, done) {
 
 /* Thanh cài đặt nghe */
 const RATES = [0.7, 0.85, 1];
-const accents = () => `<div class="bar"><div class="seg" role="group" aria-label="Giọng đọc từ vựng">${[['en-US', 'Giọng Mỹ'], ['en-GB', 'Giọng Anh']].map(([v, n]) =>
+const accents = () => `<div class="bar"><div class="seg" role="group" aria-label="Giọng đọc">${[['en-US', 'Giọng Mỹ'], ['en-GB', 'Giọng Anh']].map(([v, n]) =>
   `<button data-set="accent" data-v="${v}" aria-pressed="${settings.accent === v}">${n}</button>`).join('')}</div></div>`;
 function bar(toggles = true) {
   return `<div class="bar"><div class="seg" role="group" aria-label="Tốc độ">${RATES.map(r => `<button data-set="rate" data-v="${r}" aria-pressed="${settings.rate === r}">${String(r).replace('.', ',')}x</button>`).join('')}</div>
@@ -99,12 +99,14 @@ function barClick(e, el) {
   return true;
 }
 const second = l => l.who === 'B';
+// Câu không có bản thu thật thì đọc bằng audio tạo sẵn, nên người học chọn được giọng.
+const voices = part => part.lines.every(l => l.t) ? '' : accents();
 
 /* Nghe */
 function listen(el, part, done) {
   const answers = {};
   let playing = 0;
-  el.innerHTML = `${bar()}<div class="row"><button class="btn" id="all">${icon('play')}Nghe cả bài</button>${media ? `<button class="ghost" id="film">Xem video</button>` : ''}</div><div id="video"></div>
+  el.innerHTML = `${voices(part)}${bar()}<div class="row"><button class="btn" id="all">${icon('play')}Nghe cả bài</button>${media && part.video !== false ? `<button class="ghost" id="film">Xem video</button>` : ''}</div><div id="video"></div>
   <ol class="lines ${settings.vi ? 'vi' : ''} ${settings.ipa ? 'ipa' : ''}">${part.lines.map((l, i) => `<li><button data-i="${i}" class="${second(l) ? 'b' : ''}">${icon('play')}<span>
     ${l.who ? `<em>${esc(part.roles[l.who])}</em>` : ''}<b lang="en">${esc(l.en)}</b><i>${esc(l.ipa)}</i><small>${esc(l.vi)}</small></span></button></li>`).join('')}</ol>
   <h2>Bạn nghe được gì?${mock(part, 'questions')}</h2><div class="quiz">${part.questions.map((q, i) => `<fieldset data-q="${i}"><legend>${esc(q.q)}</legend>${q.options.map((o, j) =>
@@ -154,7 +156,7 @@ function dictation(el, part, done) {
   let i = 0; const scores = {};
   const draw = () => {
     const l = part.lines[i];
-    el.innerHTML = `${bar(false)}<div class="panel"><p class="count">Câu ${i + 1}/${part.lines.length}</p>
+    el.innerHTML = `${voices(part)}${bar(false)}<div class="panel"><p class="count">Câu ${i + 1}/${part.lines.length}</p>
     <button class="hear">${icon('sound')}Nghe câu này</button>
     <form><label for="typed">Gõ lại câu bạn nghe được</label><textarea id="typed" rows="2" lang="en" autocapitalize="sentences" autocomplete="off" spellcheck="false"></textarea>
     <div class="row"><button class="btn">Kiểm tra</button><button type="button" class="ghost" id="show">Xem đáp án</button></div></form><div class="out" aria-live="polite"></div>
@@ -182,11 +184,11 @@ function dictation(el, part, done) {
 
 /* Luyện nói */
 function speak(el, part, done) {
-  const talk = part.kind === 'talk', names = talk ? ['Từng câu', 'Nói cả bài'] : ['Từng câu', 'Đóng vai'];
+  const talk = part.kind === 'talk', names = talk ? ['Từng câu', 'Nói cả bài'] : part.lines.some(l => l.who) ? ['Từng câu', 'Đóng vai'] : [];
   let mode = 0, i = 0, role = 'B';
   const mine = {};
   const got = s => { mine[i] = Math.max(mine[i] || 0, s); if (Object.keys(mine).length === part.lines.length) done(Math.round(Object.values(mine).reduce((a, b) => a + b) / part.lines.length)); };
-  const top = () => `<div class="seg wide" role="group" aria-label="Cách luyện">${names.map((n, k) => `<button data-mode="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>`;
+  const top = () => (names.length ? `<div class="seg wide" role="group" aria-label="Cách luyện">${names.map((n, k) => `<button data-mode="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>` : '') + voices(part);
   const draw = () => {
     abort();
     if (mode === 1) return talk ? free() : play();
@@ -229,6 +231,7 @@ function speak(el, part, done) {
   };
   draw();
   el.onclick = e => {
+    if (barClick(e, el)) return;
     const m = e.target.closest('[data-mode]'), r = e.target.closest('[data-role]');
     if (m) { mode = +m.dataset.mode; turn = -1; stop(); draw(); }
     else if (r) { role = r.dataset.role; turn = -1; stop(); draw(); }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import { compare, tip } from '../web/js/score.js';
 
 test('câu đúng được 100, không phân biệt dấu câu và chữ hoa', () => {
@@ -25,7 +26,7 @@ test('đủ 30 chủ đề, chủ đề có bài phải hợp lệ', () => {
   for (const t of topics.filter(t => t.ready)) {
     if (!existsSync(`web/content/topic-${String(t.n).padStart(2, '0')}.json`)) continue; // nội dung bài không để trên GitHub
     const d = JSON.parse(readFileSync(`web/content/topic-${String(t.n).padStart(2, '0')}.json`));
-    assert.equal(d.parts.length, 2);
+    assert.ok(d.parts.length === 2 || !t.trial && d.parts.length === 1); // bản nghe thử có thể mới có một phần
     for (const p of d.parts.flatMap(p => p.lessons)) {
       for (const q of p.questions) assert.ok(q.options[q.a]);
       for (const l of p.lines) assert.ok(l.en && l.vi && l.ipa);
@@ -34,7 +35,8 @@ test('đủ 30 chủ đề, chủ đề có bài phải hợp lệ', () => {
   }
 });
 test('không có bài khóa nào nằm trong mã nguồn công khai', () => {
-  for (const t of topics.filter(t => !t.trial)) assert.ok(!existsSync(`web/content/topic-${String(t.n).padStart(2, '0')}.json`));
+  const tracked = execSync('git ls-files web/content web/media').toString();
+  assert.doesNotMatch(tracked, /topic-\d|voice-\d|\.mp[34]/);
 });
 test('a.m., p.m. viết kiểu nào cũng đúng', () => {
   for (const s of ['I usually get up at 5 am', 'I usually get up at five a m', 'i usually get up at 5:00 a.m.']) assert.equal(compare('I usually get up at 5 a.m.', s).score, 100, s);
@@ -80,4 +82,10 @@ test('mọi từ luyện âm và mọi từ trong bài đều có phiên âm', (
   const e = makeEngine(fake([]), dict);
   for (const [ph, s] of Object.entries(SOUNDS)) for (const w of s[2].split(' ')) assert.ok(dict[w]?.some(p => p.split(' ').includes(ph)), `${ph} ${w}`);
   if (existsSync('web/content/topic-01.json')) for (const l of JSON.parse(readFileSync('web/content/topic-01.json')).parts.flatMap(p => p.lessons).flatMap(l => l.lines)) for (const w of l.en.replace(/[-–—]/g, ' ').split(/\s+/)) if (/\w/.test(w)) assert.ok(e.known(w), w);
+});
+test("he's và she's chấp nhận cả is lẫn has khi câu mẫu viết tắt", () => {
+  assert.equal(compare("She's lived here since 2020.", 'She has lived here since 2020').score, 100);
+  assert.equal(compare("She's lived here since 2020.", "she's lived here since 2020").score, 100);
+  assert.equal(compare("They've been married for 20 years.", 'they have been married for twenty years').score, 100);
+  assert.equal(compare('He is tall', 'he is tall').score, 100);
 });

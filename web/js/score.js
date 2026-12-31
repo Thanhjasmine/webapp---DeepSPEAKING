@@ -1,5 +1,5 @@
 // So sánh câu người học nói hoặc gõ với câu mẫu, theo từng từ.
-const SHORT = { "that's":'that is', "it's":'it is', "what's":'what is', "i'm":'i am', "let's":'let us', "don't":'do not', "doesn't":'does not', "can't":'can not', cannot:'can not', "i've":'i have', "you're":'you are', "we're":'we are', "they're":'they are', "isn't":'is not', "aren't":'are not', "didn't":'did not', "won't":'will not', "i'll":'i will' };
+const SHORT = { "that's":'that is', "it's":'it is', "what's":'what is', "i'm":'i am', "let's":'let us', "don't":'do not', "doesn't":'does not', "can't":'can not', cannot:'can not', "i've":'i have', "we've":'we have', "they've":'they have', "you're":'you are', "we're":'we are', "they're":'they are', "isn't":'is not', "aren't":'are not', "didn't":'did not', "won't":'will not', "i'll":'i will' };
 const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 
@@ -25,6 +25,8 @@ export function parts(word) {
 const split = text => text.replace(/[-–—]/g, ' ').split(/\s+/).filter(w => parts(w).length);
 
 export function compare(target, said) {
+  // He's, she's có thể là is hoặc has: nói tắt hay nói đủ đều đúng.
+  said = said.replace(/\b(s?he) (?:is|has)\b/gi, (all, who) => new RegExp(`\\b${who}['’]s\\b`, 'i').test(target) ? who + "'s" : all);
   const words = split(target), flat = [];
   words.forEach((w, i) => parts(w).forEach(p => flat.push({ p, i })));
   const heard = split(said.replace(/\b([ap])\.? m\b/gi, '$1m')).flatMap(parts);

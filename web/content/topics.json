@@ -9,7 +9,7 @@
  {"n":8,"vi":"Xin phép","en":"Asking for Permission"},
  {"n":9,"vi":"Đưa ra yêu cầu","en":"Making Requests"},
  {"n":10,"vi":"Hội thoại hằng ngày","en":"Daily Conversations"},
- {"n":11,"vi":"Thì hiện tại hoàn thành","en":"Present Perfect"},
+ {"n":11,"vi":"Thì hiện tại hoàn thành","en":"Present Perfect","ready":true},
  {"n":12,"vi":"Quần áo","en":"Clothes"},
  {"n":13,"vi":"Mua sắm","en":"Shopping"},
  {"n":14,"vi":"Thời gian","en":"Time"},

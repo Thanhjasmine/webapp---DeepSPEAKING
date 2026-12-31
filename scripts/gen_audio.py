@@ -16,9 +16,18 @@ def key(t):  # phải giống hàm key() trong web/js/voice.js
 def spoken(t):
     t = t.replace('’', "'")
     t = re.sub(r'\b(\d+):(\d\d)\b', lambda m: m[1] + ('' if m[2] == '00' else ' oh ' + m[2][1] if m[2][0] == '0' else ' ' + m[2]), t)
+    t = re.sub(r'\b(19|20)([1-9]\d)\b', r'\1 \2', t)  # năm: 2020 đọc là twenty twenty
     t = re.sub(r'\ba\.m\.?(?=\W|$)', 'AM', t); t = re.sub(r'\bp\.m\.?(?=\W|$)', 'PM', t)
     t = re.sub(r'\s*/\s*', ', ', re.sub(r'\([^)]*\)', '', t)).strip()
     return t if t[-1] in '.?!' else t + '.'
+
+def same(a, b):
+    """So chữ, coi 5 và five là một, bỏ khoảng trắng."""
+    names = 'zero one two three four five six seven eight nine ten'.split()
+    def flat(t):
+        t = t.replace('twenty', '20').replace('20 20', '2020')
+        return ''.join(str(names.index(w)) if w in names else w for w in t.split())
+    return flat(a) == flat(b)
 
 def tidy(w):
     a, b = int(.005 * SR), int(.05 * SR)
@@ -60,19 +69,19 @@ def clip(job):
     t = t[0].upper() + t[1:]
     long, first = len(t.split()) > 6, None
     ways = [(t, 0)] if long else [('Here is the next one... ' + t, -1), (f'Here is the next one... {t[:-1]}... Thank you.', -2), ('Listen and repeat. ' + t, -1), (t, 0)]
-    want = re.sub(' ', '', key(text))
+    want = key(text)
     for speed in (.85, .8, .9, .95, .75):
         for say, at in ways:
             w = engine.create(say, voice=names[1 if male else 0], lang=names[2], speed=speed)[0]
             for p in [[w]] if long else [pieces(w), pieces(w, gap=.15)]:
                 if len(p) < abs(at): continue
                 c = tidy(p[at]); first = c if first is None else first
-                if re.sub(' ', '', heard(c)) == want: return c, True
+                if same(heard(c), want): return c, True
     if not long:  # đọc riêng rồi cắt dần âm thừa ở cuối
         w = pieces(engine.create(t, voice=names[1 if male else 0], lang=names[2], speed=.8)[0], quiet=.04, gap=9)[0]
         for cut in (.06, .12, .18):
             c = tidy(w[:-int(cut * SR)])
-            if re.sub(' ', '', heard(c)) == want: return c, True
+            if same(heard(c), want): return c, True
     return first, False
 
 def plan(topic):
