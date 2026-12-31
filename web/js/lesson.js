@@ -4,6 +4,9 @@ import { say, sayLine, stop, preload } from './voice.js';
 import { abort } from './record.js';
 import { compare } from './score.js';
 import { speaker } from './speak.js';
+import { PLAY } from './play.js';
+import { art } from './pics.js';
+import { sfx, soundOn, toggleSound } from './sfx.js';
 
 const ALL = [
   { id: 'bai-hoc', name: 'Cấu trúc', icon: 'words', about: 'Mẫu câu hỏi và trả lời' },
@@ -12,7 +15,7 @@ const ALL = [
   { id: 'chinh-ta', name: 'Chép chính tả', icon: 'pen', about: 'Nghe, gõ lại, kiểm tra' },
   { id: 'noi', name: 'Luyện nói', icon: 'mic', about: 'Ghi âm và chấm điểm' },
   { id: 'dich', name: 'Dịch phản xạ', icon: 'swap', about: 'Thấy tiếng Việt, nói tiếng Anh' },
-  { id: 'game', name: 'Game ôn bài', icon: 'game', about: 'Hai trò chơi ngắn' }
+  { id: 'game', name: 'Game ôn bài', icon: 'game', about: 'Nghe, nhìn hình, lật thẻ, bắn bóng' }
 ];
 
 export const stepsOf = L => L.lesson ? ALL : ALL.slice(1);
@@ -273,17 +276,37 @@ function reflex(el, part, done) {
 }
 
 /* Game */
-function games(el, part, done) {
-  const NAMES = { match: 'Ghép từ với nghĩa', listen: 'Nghe rồi chọn câu', order: 'Xếp từ thành câu', fill: 'Điền từ còn thiếu' };
-  const best = {};
-  let which = part.games[0];
-  const over = s => { best[which] = Math.max(best[which] || 0, s); if (Object.keys(best).length === part.games.length) done(Math.round(Object.values(best).reduce((a, b) => a + b) / part.games.length)); };
+const CLASSIC = { match: ['Ghép từ với nghĩa', 'link'], listen: ['Nghe rồi chọn câu', 'headphone'], order: ['Xếp từ thành câu', 'puzzle-piece'], fill: ['Điền từ còn thiếu', 'pencil'] };
+const starsOf = s => s >= 90 ? 3 : s >= 60 ? 2 : s > 0 ? 1 : 0;
+const stars = s => `<span class="stars" role="img" aria-label="${starsOf(s)} trên 3 sao">${[1, 2, 3].map(n => art('star', n <= starsOf(s) ? 'art' : 'art off')).join('')}</span>`;
+function games(el, part, done, { id }) {
+  const fresh = Object.keys(PLAY).filter(g => PLAY[g].fits(part)), all = [...fresh, ...part.games];
+  const nameOf = g => PLAY[g]?.name || CLASSIC[g][0], gid = g => id(`game-${g}`), need = Math.min(3, all.length);
+  let which = null;
   const box = () => el.querySelector('#play');
-  const end = (right, total) => { const s = Math.round(100 * right / total); over(s); box().innerHTML = `<div class="center"><p class="big">${right}/${total}</p><p class="mean">${s >= 80 ? 'Giỏi lắm!' : 'Chơi lại để nhớ lâu hơn nhé.'}</p><div class="row mid"><button class="ghost" id="again">Chơi lại</button></div></div>`; };
+  const played = () => all.filter(g => isDone(gid(g)));
+  // Chơi đủ ba trò là xong bước này. Điểm là trung bình các trò đã chơi.
+  const over = s => { finish(gid(which), s); const p = played(); if (p.length >= need) done(Math.round(p.reduce((a, g) => a + scoreOf(gid(g)), 0) / p.length)); };
+  const end = (right, total) => {
+    const s = Math.round(100 * right / total), left = need - (over(s), played().length);
+    sfx('win');
+    box().innerHTML = `<div class="end center">${s >= 60 ? [...Array(24)].map((_, i) => `<i class="bit" style="--l:${(i * 41) % 100}%;--w:${(i % 8) / 10}s;--c:${['#ffb81c', '#3dd6d0', '#1e88e5', '#e4572e'][i % 4]}"></i>`).join('') : ''}
+      ${stars(s)}<p class="big">${s}<small>/100</small></p><p class="mean">${s >= 90 ? 'Tuyệt vời!' : s >= 60 ? 'Giỏi lắm!' : 'Chơi lại để nhớ lâu hơn nhé.'}${left > 0 ? ` Chơi thêm ${left} trò nữa là xong bước này.` : ''}</p>
+      <div class="row mid"><button class="ghost" id="again">Chơi lại</button><button class="btn" id="menu">Chọn trò khác</button></div></div>`;
+    box().onclick = null;
+  };
+  const mute = () => `<button class="ghost small" id="mute" aria-pressed="${soundOn()}">${icon(soundOn() ? 'sound' : 'stop')}${soundOn() ? 'Âm thanh: bật' : 'Âm thanh: tắt'}</button>`;
+  const menu = () => {
+    stop(); which = null;
+    const tile = g => `<button data-g="${g}" class="${PLAY[g] ? 'fresh' : ''}">${art(PLAY[g]?.art || CLASSIC[g][1])}<b>${nameOf(g)}</b>${isDone(gid(g)) ? stars(scoreOf(gid(g))) : '<small>Chưa chơi</small>'}</button>`;
+    el.innerHTML = `<div class="row between menu-top"><h2>Chọn trò chơi</h2>${mute()}</div><div class="menu">${all.map(tile).join('')}</div>`;
+  };
   const draw = () => {
     stop();
-    el.innerHTML = `<div class="seg wide" role="group" aria-label="Trò chơi">${part.games.map(g => `<button data-g="${g}" aria-pressed="${g === which}">${NAMES[g]}</button>`).join('')}</div><div class="panel" id="play"></div>`;
-    ({ match, listen: hear, order, fill })[which]();
+    el.innerHTML = `<div class="row between menu-top"><button class="ghost small" id="menu">${icon('left')}Các trò khác</button>${mute()}</div><h2 class="menu-top">${nameOf(which)}</h2><div class="panel" id="play"></div>`;
+    if (PLAY[which]) PLAY[which].run({ box: box(), part, read, end });
+    else ({ match, listen: hear, order, fill })[which]();
+    box().scrollIntoView({ block: 'start' });
   };
   function match() {
     const set6 = shuffle(part.vocab).slice(0, 6); let a = null, left = 6, miss = 0;
@@ -291,11 +314,10 @@ function games(el, part, done) {
     box().onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.id === 'again') return draw();
       if ('e' in b.dataset) { a?.classList.remove('pick'); a = b; b.classList.add('pick'); say(b.textContent); return; }
       if (!a) return;
-      if (a.dataset.e === b.dataset.m) { for (const x of [a, b]) { x.disabled = true; x.className = 'right'; } a = null; if (!--left) setTimeout(() => box() && end(6, 6 + miss), 500); }
-      else { miss++; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 450); }
+      if (a.dataset.e === b.dataset.m) { for (const x of [a, b]) { x.disabled = true; x.className = 'right'; } a = null; sfx('right'); if (!--left) setTimeout(() => b.isConnected && end(6, 6 + miss), 500); }
+      else { miss++; sfx('wrong'); b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 450); }
     };
   }
   // Khung chung cho trò chơi nhiều câu
@@ -305,7 +327,7 @@ function games(el, part, done) {
       if (k >= list.length) return end(right, list.length);
       show(list[k], k, ok => { if (ok) right++; k++; box().insertAdjacentHTML('beforeend', `<div class="row"><button class="btn" id="on">Tiếp${icon('right')}</button></div>`); });
     };
-    box().addEventListener('click', e => { if (e.target.closest('#on')) next(); else if (e.target.closest('#again')) draw(); });
+    box().addEventListener('click', e => { if (e.target.closest('#on')) next(); });
     next();
   }
   function choices(html, options, answer, cb) {
@@ -315,6 +337,7 @@ function games(el, part, done) {
       const b = e.target.closest('button');
       if (!b || o.dataset.done) return;
       o.dataset.done = 1; const ok = b.dataset.c === answer;
+      sfx(ok ? 'right' : 'wrong');
       b.classList.add(ok ? 'right' : 'wrong');
       [...o.children].find(x => x.dataset.c === answer).classList.add('right');
       cb(ok);
@@ -352,6 +375,7 @@ function games(el, part, done) {
         if (put.length === words.length) {
           over = true; const ok = put.map(c => chips[c][0]).join(' ') === words.join(' ');
           show(ok ? 'right' : 'wrong');
+          sfx(ok ? 'right' : 'wrong');
           if (!ok) box().insertAdjacentHTML('beforeend', `<p>Đáp án: <b lang="en">${esc(l.en)}</b></p>`);
           read(l); cb(ok);
         }
@@ -359,8 +383,14 @@ function games(el, part, done) {
       box().querySelector('.built').onclick = tap; box().querySelector('.chips').onclick = tap;
     });
   }
-  el.onclick = e => { const g = e.target.closest('[data-g]'); if (g) { which = g.dataset.g; draw(); } };
-  draw();
+  el.onclick = e => {
+    const g = e.target.closest('[data-g]');
+    if (g) { which = g.dataset.g; sfx('flip'); draw(); }
+    else if (e.target.closest('#menu')) menu();
+    else if (e.target.closest('#again')) draw();
+    else if (e.target.closest('#mute')) { toggleSound(); sfx('right'); el.querySelector('#mute').outerHTML = mute(); }
+  };
+  menu();
 }
 
 /* Kết quả */
