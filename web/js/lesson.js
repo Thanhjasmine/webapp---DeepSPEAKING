@@ -280,7 +280,7 @@ function reflex(el, part, done) {
 }
 
 /* Game */
-const CLASSIC = { match: ['Ghép từ với nghĩa', 'link'], listen: ['Nghe rồi chọn câu', 'headphone'], order: ['Xếp từ thành câu', 'puzzle-piece'], fill: ['Điền từ còn thiếu', 'pencil'] };
+const CLASSIC = { match: ['Ghép từ với nghĩa', 'g-match'], listen: ['Nghe rồi chọn câu', 'g-listen'], order: ['Xếp từ thành câu', 'g-order'], fill: ['Điền từ còn thiếu', 'g-fill'] };
 const starsOf = s => s >= 90 ? 3 : s >= 60 ? 2 : s > 0 ? 1 : 0;
 const stars = s => `<span class="stars" role="img" aria-label="${starsOf(s)} trên 3 sao">${[1, 2, 3].map(n => art('star', n <= starsOf(s) ? 'art' : 'art off')).join('')}</span>`;
 function games(el, part, done, { id }) {
@@ -294,7 +294,7 @@ function games(el, part, done, { id }) {
   const end = (right, total) => {
     const s = Math.round(100 * right / total), left = need - (over(s), played().length);
     sfx('win');
-    box().innerHTML = `<div class="end center">${s >= 60 ? [...Array(24)].map((_, i) => `<i class="bit" style="--l:${(i * 41) % 100}%;--w:${(i % 8) / 10}s;--c:${['#ffb81c', '#3dd6d0', '#1e88e5', '#e4572e'][i % 4]}"></i>`).join('') : ''}
+    box().innerHTML = `<div class="end center">${s >= 60 ? [...Array(24)].map((_, i) => `<i class="bit" style="--l:${(i * 41) % 100}%;--w:${(i % 8) / 10}s;--c:${['#ffd987', '#b5e8e4', '#f59c92', '#cfe5f7'][i % 4]}"></i>`).join('') : ''}
       ${stars(s)}<p class="big">${s}<small>/100</small></p><p class="mean">${s >= 90 ? 'Tuyệt vời!' : s >= 60 ? 'Giỏi lắm!' : 'Chơi lại để nhớ lâu hơn nhé.'}${left > 0 ? ` Chơi thêm ${left} trò nữa là xong bước này.` : ''}</p>
       <div class="row mid"><button class="ghost" id="again">Chơi lại</button><button class="btn" id="menu">Chọn trò khác</button></div></div>`;
     box().onclick = null;
@@ -302,7 +302,7 @@ function games(el, part, done, { id }) {
   const mute = () => `<button class="ghost small" id="mute" aria-pressed="${soundOn()}">${icon(soundOn() ? 'sound' : 'stop')}${soundOn() ? 'Âm thanh: bật' : 'Âm thanh: tắt'}</button>`;
   const menu = () => {
     stop(); which = null;
-    const tile = g => `<button data-g="${g}" class="${PLAY[g] ? 'fresh' : ''}">${art(PLAY[g]?.art || CLASSIC[g][1])}<b>${nameOf(g)}</b>${isDone(gid(g)) ? stars(scoreOf(gid(g))) : '<small>Chưa chơi</small>'}</button>`;
+    const tile = g => `<button data-g="${g}" class="tile">${art(PLAY[g]?.art || CLASSIC[g][1])}<b>${nameOf(g)}</b>${isDone(gid(g)) ? stars(scoreOf(gid(g))) : '<small>Chưa chơi</small>'}</button>`;
     el.innerHTML = `<div class="row between menu-top"><h2>Chọn trò chơi</h2>${mute()}</div><div class="menu">${all.map(tile).join('')}</div>`;
   };
   const draw = () => {

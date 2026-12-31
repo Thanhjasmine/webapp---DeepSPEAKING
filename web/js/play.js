@@ -2,7 +2,7 @@
 // box là khung chơi, read(line) phát câu trong bản thu, end(đúng, tổng) báo kết quả.
 import { esc, icon, shuffle } from './ui.js';
 import { say } from './voice.js';
-import { picture, pictured, distinct } from './pics.js';
+import { art, picture, pictured, distinct } from './pics.js';
 import { sfx } from './sfx.js';
 import { timeIn, timeKey, partOfDay, clockFace } from './clock.js';
 
@@ -12,10 +12,10 @@ const lines = part => {
 };
 const enough = part => distinct(pictured(part.vocab), 4).length === 4;
 export const PLAY = {
-  pic: { name: 'Nghe, chọn hình', art: 'ear', fits: enough, run: pic },
-  pop: { name: 'Bắn bóng bay', art: 'balloon', fits: enough, run: pop },
-  memory: { name: 'Lật thẻ tìm cặp', art: 'joker', fits: enough, run: memory },
-  clock: { name: 'Nghe giờ, chọn đồng hồ', art: 'mantelpiece-clock', fits: part => lines(part).length >= 4, run: clock }
+  pic: { name: 'Nghe, chọn hình', art: 'g-pic', fits: enough, run: pic },
+  pop: { name: 'Bắn bóng bay', art: 'g-pop', fits: enough, run: pop },
+  memory: { name: 'Lật thẻ tìm cặp', art: 'g-memory', fits: enough, run: memory },
+  clock: { name: 'Nghe giờ, chọn đồng hồ', art: 'g-clock', fits: part => lines(part).length >= 4, run: clock }
 };
 
 const head = (k, n, right) => `<div class="row between"><p class="count">Câu ${k + 1}/${n}</p><p class="score" aria-label="Đúng ${right} câu">${icon('check')}${right}</p></div>`;
@@ -90,7 +90,7 @@ function memory({ box, part, end }) {
   const cards = shuffle(set.flatMap((v, i) => [{ i, v, pic: true }, { i, v }]));
   let open = [], left = set.length, miss = 0, busy = false;
   box.innerHTML = `<div class="row between"><p class="mean">Lật hai thẻ: một hình và một từ cùng nghĩa.</p><p class="score" aria-live="polite">Còn ${left} cặp</p></div>
-    <div class="memo">${cards.map((c, k) => `<button data-k="${k}" aria-label="Thẻ ${k + 1}, đang úp"><span class="flip"><span class="back">Deep</span><span class="front">${c.pic ? picture(c.v.en) : `<b lang="en">${esc(c.v.en)}</b>`}</span></span></button>`).join('')}</div>`;
+    <div class="memo">${cards.map((c, k) => `<button data-k="${k}" aria-label="Thẻ ${k + 1}, đang úp"><span class="flip"><span class="back">${art('star')}</span><span class="front">${c.pic ? picture(c.v.en) : `<b lang="en">${esc(c.v.en)}</b>`}</span></span></button>`).join('')}</div>`;
   const grid = box.querySelector('.memo');
   const turn = (b, up) => {
     const c = cards[b.dataset.k];
