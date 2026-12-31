@@ -16,5 +16,8 @@
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "vietnam-qr-pay": "^1.6.1"
+  },
+  "devDependencies": {
+    "soundswallower": "^0.6.3"
   }
 }
