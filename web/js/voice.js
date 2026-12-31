@@ -26,7 +26,7 @@ const load = name => files[name] ??= fetch(`media/${name}.mp3`).then(r => { if (
 export const preload = name => {
   if (!name) return;
   topic = /^t(\d+)-/.exec(name)?.[1] || topic;
-  for (const n of [name, `${name}-${short()}`, `t${topic}-words-${short()}`]) load(n).catch(() => {});
+  for (const n of [name, `${name}-${short()}`]) load(n).catch(() => {});
   list();
 };
 

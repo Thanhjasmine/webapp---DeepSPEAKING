@@ -194,7 +194,6 @@ function speak(el, part, done) {
     el.innerHTML = `${top()}<div class="panel"><p class="count">Câu ${i + 1}/${part.lines.length}</p>
     <p class="say" lang="en">${esc(l.en)}</p><p class="ipa-line">${esc(l.ipa)}</p><p class="mean">${esc(l.vi)}</p>
     <button class="hear">${icon('sound')}Nghe câu mẫu</button><div id="sp"></div>
-    <p class="mean">Giọng đọc khi bấm “Nghe từ này”</p>${accents()}
     <div class="row between"><button class="ghost" id="prev" ${i ? '' : 'disabled'}>${icon('left')}Câu trước</button><button class="ghost" id="next" ${i < part.lines.length - 1 ? '' : 'disabled'}>Câu sau${icon('right')}</button></div></div>`;
     speaker(el.querySelector('#sp'), { target: l.en, ipa: l.ipa, onScore: got });
   };
@@ -230,7 +229,6 @@ function speak(el, part, done) {
   };
   draw();
   el.onclick = e => {
-    if (barClick(e, el)) return;
     const m = e.target.closest('[data-mode]'), r = e.target.closest('[data-role]');
     if (m) { mode = +m.dataset.mode; turn = -1; stop(); draw(); }
     else if (r) { role = r.dataset.role; turn = -1; stop(); draw(); }
