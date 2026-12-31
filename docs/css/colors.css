@@ -1,0 +1,11 @@
+/* Hai màu nhấn trên nền cũ: phần 1 (hội thoại) màu ngọc, phần 2 (bài nói) màu cam đất.
+   Nút vàng vẫn là việc cần bấm tiếp. Mọi thứ khác giữ màu trong app.css. */
+.p1{--c:#0a7672}.p2{--c:#b8461a}
+.part h3{display:flex;align-items:center;gap:9px}.part h3::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
+.part .les .no{background:var(--c)}.part .les .no.did .i{padding:0;width:20px;height:20px;background:none}
+.part .steps .did>.i:first-child{background:var(--c)}.part em{color:var(--c)}
+.p1 .tabs a[aria-current],.p2 .tabs a[aria-current]{box-shadow:inset 0 4px 0 var(--c)}
+.p1 .tabs a[aria-current] .i,.p2 .tabs a[aria-current] .i{color:var(--c)}
+.p1 .round,.p2 .round{background:var(--c)}
+.p1 .card.open,.p2 .card.open{outline-color:var(--c)}
+.p1 .lines button>.i,.p2 .lines button>.i{color:var(--c)}

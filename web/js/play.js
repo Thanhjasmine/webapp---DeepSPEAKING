@@ -1,8 +1,8 @@
 // Bốn trò chơi có hình ảnh và âm thanh. Mỗi trò nhận { box, part, read, end }:
 // box là khung chơi, read(line) phát câu trong bản thu, end(đúng, tổng) báo kết quả.
-import { esc, icon, shuffle } from './ui.js';
+import { esc, icon, shuffle, track } from './ui.js';
 import { say } from './voice.js';
-import { picture, pictured, distinct } from './pics.js';
+import { art, picture, pictured, distinct } from './pics.js';
 import { sfx } from './sfx.js';
 import { timeIn, timeKey, partOfDay, clockFace } from './clock.js';
 
@@ -11,14 +11,15 @@ const lines = part => {
   return part.lines.filter(l => { const t = timeIn(l.en); return t && !seen.has(timeKey(t)) && seen.add(timeKey(t)); });
 };
 const enough = part => distinct(pictured(part.vocab), 4).length === 4;
+const eight = p => `${Math.min(8, pictured(p.vocab).length)} câu`;
 export const PLAY = {
-  pic: { name: 'Nghe, chọn hình', art: 'ear', fits: enough, run: pic },
-  pop: { name: 'Bắn bóng bay', art: 'balloon', fits: enough, run: pop },
-  memory: { name: 'Lật thẻ tìm cặp', art: 'joker', fits: enough, run: memory },
-  clock: { name: 'Nghe giờ, chọn đồng hồ', art: 'mantelpiece-clock', fits: part => lines(part).length >= 4, run: clock }
+  pic: { name: 'Nghe, chọn hình', art: 'g-pic', about: 'Nghe một từ, tìm đúng cảnh', size: eight, fits: enough, run: pic },
+  pop: { name: 'Bắn bóng bay', art: 'g-pop', about: 'Bấm đúng bóng trước khi bay mất', size: eight, fits: enough, run: pop },
+  memory: { name: 'Lật thẻ tìm cặp', art: 'g-memory', about: 'Nhớ vị trí, ghép hình với từ', size: p => `${distinct(pictured(p.vocab), 6).length} cặp thẻ`, fits: enough, run: memory },
+  clock: { name: 'Nghe giờ', art: 'g-clock', about: 'Nghe câu, chọn đúng đồng hồ', size: p => `${Math.min(8, lines(p).length)} câu`, fits: part => lines(part).length >= 4, run: clock }
 };
 
-const head = (k, n, right) => `<div class="row between"><p class="count">Câu ${k + 1}/${n}</p><p class="score" aria-label="Đúng ${right} câu">${icon('check')}${right}</p></div>`;
+const head = (k, n, right) => track(k, n, `<p class="score" aria-label="Đúng ${right} câu">${icon('check')}${right}</p>`);
 const wrongOnes = (v, all, n) => distinct([v, ...shuffle(all.filter(x => x !== v))], n + 1).slice(1);
 const nextBtn = `<div class="row"><button class="btn" data-next>Tiếp${icon('right')}</button></div>`;
 
@@ -90,7 +91,7 @@ function memory({ box, part, end }) {
   const cards = shuffle(set.flatMap((v, i) => [{ i, v, pic: true }, { i, v }]));
   let open = [], left = set.length, miss = 0, busy = false;
   box.innerHTML = `<div class="row between"><p class="mean">Lật hai thẻ: một hình và một từ cùng nghĩa.</p><p class="score" aria-live="polite">Còn ${left} cặp</p></div>
-    <div class="memo">${cards.map((c, k) => `<button data-k="${k}" aria-label="Thẻ ${k + 1}, đang úp"><span class="flip"><span class="back">Deep</span><span class="front">${c.pic ? picture(c.v.en) : `<b lang="en">${esc(c.v.en)}</b>`}</span></span></button>`).join('')}</div>`;
+    <div class="memo">${cards.map((c, k) => `<button data-k="${k}" aria-label="Thẻ ${k + 1}, đang úp"><span class="flip"><span class="back">${art('star')}</span><span class="front">${c.pic ? picture(c.v.en) : `<b lang="en">${esc(c.v.en)}</b>`}</span></span></button>`).join('')}</div>`;
   const grid = box.querySelector('.memo');
   const turn = (b, up) => {
     const c = cards[b.dataset.k];

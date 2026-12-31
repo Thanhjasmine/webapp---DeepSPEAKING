@@ -22,8 +22,8 @@ function fixLength(a) {
 }
 const praise = s => s >= 90 ? 'Rất tốt!' : s >= 70 ? 'Khá ổn, sửa thêm chút nhé.' : 'Nghe lại câu mẫu rồi thử lần nữa.';
 
-export function speaker(box, { target, ipa = '', topic = '', long, free, onScore = () => {}, onStart = () => {} }) {
-  let job, url, said = '', soundNotes = '', coaching;
+export function speaker(box, { target, ipa = '', topic = '', long, free, onScore = () => {}, onStart = () => {}, keep }) {
+  let job, url, take, said = '', soundNotes = '', coaching;
   // Phiên âm từng từ, chỉ dùng khi số từ của câu và của phiên âm khớp nhau.
   const sounds = ipa.replace(/^\/|\/$/g, '').trim().split(/\s+/), sound = f => f.want && sounds.length === target.trim().split(/\s+/).length ? sounds[f.at] : '';
   const fixList = c => `<p><b>Chỗ cần sửa</b></p><ul class="fix">${c.fixes.map(f => `<li><p lang="en">${f.got ? `<s>${esc(f.got)}</s> ` : ''}${f.want
@@ -42,6 +42,7 @@ export function speaker(box, { target, ipa = '', topic = '', long, free, onScore
     if ('self' in b.dataset) { onScore(100, true); b.textContent = 'Đã ghi nhận'; b.disabled = true; return; }
     if ('done' in b.dataset) { job?.stop(); return; }
     if (b.dataset.say) { say(b.dataset.say, { rate: 0.8 }); return; }
+    if ('keep' in b.dataset) { keep.save(take, b); return; }
     if ('coach' in b.dataset) {
       coaching = new AbortController(); b.disabled = true;
       if (await correct(box.querySelector('.coach'), { target, said, topic, sounds: soundNotes }, coaching.signal)) b.hidden = true;
@@ -63,24 +64,27 @@ export function speaker(box, { target, ipa = '', topic = '', long, free, onScore
     if (url) URL.revokeObjectURL(url);
     url = r.url;
     said = r.text; soundNotes = '';
-    let body = '';
+    let body = '', words, marks;
     if (r.text && free) {
       const n = r.text.trim().split(/\s+/).length;
       body = `<p class="big">Bạn nói được ${n} từ</p><p>Máy nghe được: “${esc(r.text)}”</p>`;
       onScore(100);
     } else if (r.text) {
       const c = compare(target, r.text);
+      words = c.score; marks = c.words;
       body = `<p class="big">${c.score}<small>/100</small> <span>${praise(c.score)}</span></p><p class="line">${marked(c)}</p>`
         + (c.fixes.length ? `<p>Máy nghe được: “${esc(r.text)}”</p>${fixList(c)}` : '<p>Bạn nói đủ và đúng tất cả các từ.</p>')
         + '<p class="note">Điểm này tính theo từ. Phần chấm từng âm ở bên dưới.</p>';
       onScore(c.score);
     } else if (r.error) body = `<p class="note">${WHY[r.error] || WHY['no-speech']}${r.error === 'no-score' ? (hasBackup() ? ' Bấm nói lần nữa để app thử cách chấm khác.' : ' Muốn có điểm, bạn mở bằng Google Chrome.') : ''}</p>${r.error === 'no-speech' ? '' : self()}`;
     if (r.url) { body += `<label class="play">Giọng của bạn <audio controls src="${r.url}"></audio></label>`; if (!r.text && !r.error) onScore(100, true); }
+    const mine = take = keep && r.blob ? keep.add({ blob: r.blob, words, marks, said: r.text }) : null;
+    if (mine) body += `<button class="ghost" data-keep>${icon('save')}Lưu ${free ? 'bài' : 'câu'} này về máy</button>`;
     if (r.text) body += '<div class="coach"></div><button class="ghost" data-coach hidden>Chữa bài chi tiết</button>';
     if (r.blob && !free) body += '<div class="sounds"></div>';
     draw(body);
     const panel = box.querySelector('.sounds');
-    if (panel) soundPanel(panel, { blob: r.blob, target, said: r.text, onResult: s => { soundNotes = s; } });
+    if (panel) soundPanel(panel, { blob: r.blob, target, said: r.text, onResult: (s, info) => { if (url === r.url) soundNotes = s; if (mine) keep.score(mine, info); } });
     if (r.text) ready.then(ok => { const c = box.querySelector('[data-coach]'); if (c && ok) c.hidden = false; });
     const a = box.querySelector('audio');
     if (a) fixLength(a);

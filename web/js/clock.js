@@ -16,5 +16,5 @@ export function clockFace(t) {
     return `<text x="${(50 + 35 * Math.sin(a)).toFixed(1)}" y="${(50 - 35 * Math.cos(a)).toFixed(1)}">${i + 1}</text>`;
   }).join('');
   return `<svg class="clockface" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/>${nums}
-    <g>${hand(t.h * 30 + t.m / 2, 20, 5)}${hand(t.m * 6, 29, 3)}</g><circle class="pin" cx="50" cy="50" r="3.5"/></svg>`;
+    <g>${hand(t.h * 30 + t.m / 2, 20, 3.6)}${hand(t.m * 6, 29, 2.2)}</g><circle class="pin" cx="50" cy="50" r="3.5"/></svg>`;
 }
