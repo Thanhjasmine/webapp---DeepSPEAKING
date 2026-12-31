@@ -7,3 +7,4 @@ web/content/topic-*.json
 web/media/
 __pycache__/
 web/content/voice-*.json
+!docs/media/
