@@ -17,9 +17,9 @@ export const abort = () => { current?.cancel(); current = null; };
 
 // want: 'score' | 'audio' | 'both'. Kết quả: {text, url, error}
 // Bản ghi âm không phụ thuộc vào phần chấm điểm: chấm lỗi thì vẫn ghi tiếp đến khi người học bấm dừng.
-export function capture({ want, long = false, onLive, onScoreLost }) {
+export function capture({ want, long = false, max, onLive, onScoreLost }) {
   abort();
-  let rec, stream, sr, stopped = false, cancelled = false, finals = '', error = '', url = '', heardAny = false, limit;
+  let rec, stream, sr, stopped = false, cancelled = false, finals = '', error = '', url = '', blob, heardAny = false, limit;
   const chunks = [], waits = [];
   const useDict = want !== 'audio' && !!dict && (settings.ear === 'backup' || !canScore), needScore = want !== 'audio' && canScore && !useDict, needAudio = want !== 'score' && canRecord;
   const stop = () => {
@@ -60,7 +60,7 @@ export function capture({ want, long = false, onLive, onScoreLost }) {
         rec.ondataavailable = e => e.data.size && chunks.push(e.data);
         waits.push(new Promise(done => rec.onstop = () => {
           stream.getTracks().forEach(t => t.stop());
-          if (!cancelled && chunks.length) url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType }));
+          if (!cancelled && chunks.length) { blob = new Blob(chunks, { type: rec.mimeType }); url = URL.createObjectURL(blob); }
           done();
         }));
         rec.start();
@@ -93,11 +93,11 @@ export function capture({ want, long = false, onLive, onScoreLost }) {
     }
     if (!waits.length) return { text: '', url: '', error: error || 'blocked' };
     onLive?.();
-    limit = setTimeout(stop, long ? LONG_LIMIT : LIMIT);
+    limit = setTimeout(stop, max || (long ? LONG_LIMIT : LIMIT));
     await Promise.all(waits);
     clearTimeout(limit);
     if (url && !heardAny && ['blocked', 'no-mic', 'network'].includes(error)) error = 'no-score';
-    return { text: finals.trim(), url, error: cancelled ? 'cancelled' : heardAny || (url && want === 'audio') ? '' : error || (needScore || useDict ? 'no-speech' : '') };
+    return { text: finals.trim(), url, blob, error: cancelled ? 'cancelled' : heardAny || (url && want === 'audio') ? '' : error || (needScore || useDict ? 'no-speech' : '') };
   })();
   const me = { stop, result, cancel: () => { cancelled = true; stop(); try { sr?.abort(); } catch { /* đã dừng */ } } };
   return current = me;
