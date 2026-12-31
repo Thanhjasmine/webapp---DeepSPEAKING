@@ -8,3 +8,5 @@ web/media/
 __pycache__/
 web/content/voice-*.json
 !docs/media/
+.wrangler/
+.dev.vars
