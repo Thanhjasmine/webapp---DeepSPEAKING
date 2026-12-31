@@ -1,6 +1,14 @@
 // Cloudflare đăng thư mục docs/ (chỉ có bài học thử). Tạo lại docs/ bằng scripts/build-site.mjs.
+// worker/ là máy chủ của phần affiliate: link đối tác, đơn đăng ký, hoa hồng, email.
+// Hai giá trị bí mật đặt trong trang quản trị Cloudflare, không ghi vào đây vì kho này công khai:
+//   ADMIN_KEY  mật khẩu mở báo cáo (ít nhất 12 ký tự)
+//   MAIL_URL   địa chỉ gửi email (xem scripts/gmail-sender.gs)
 {
   "name": "deepspeaking",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-30",
-  "assets": { "directory": "./docs/" }
+  "assets": { "directory": "./docs/", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "BOOK", "class_name": "Book" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Book"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
 }

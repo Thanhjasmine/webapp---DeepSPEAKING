@@ -2,6 +2,7 @@ import { esc, icon } from './ui.js';
 import { stepsOf, lesson, leave } from './lesson.js';
 import { isDone, lessonDone, scoreOf } from './store.js';
 import { sayLine } from './voice.js';
+import { live, post, partnerPage, ref } from './partner.js';
 
 const PRICE = '499.000đ', OLD = '999.000đ';
 const root = document.getElementById('app');
@@ -60,9 +61,21 @@ function price() {
   <section class="panel" id="order"><h2>Đăng ký</h2><form><label for="ten">Họ tên</label><input id="ten" autocomplete="name" required>
   <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
   <label for="sdt">Số điện thoại</label><input id="sdt" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9 +.]{9,15}" required>
-  <button class="btn">Lấy mã đơn và cách chuyển khoản</button><p class="note">Đây là bản chạy thử: thông tin không được gửi đi đâu và chưa tạo đơn thật.</p></form></section></div>`;
-  root.querySelector('form').onsubmit = e => {
+  <button class="btn">Lấy mã đơn và cách chuyển khoản</button><p class="note">Đây là bản chạy thử: thông tin không được gửi đi đâu và chưa tạo đơn thật.</p></form></section>
+  <a class="share-card" href="#cong-tac"><span><b>Giới thiệu bạn bè, nhận 10% học phí</b><small>Nhập email và số điện thoại để có link riêng.</small></span>${icon('right')}</a></div>`;
+  const note = root.querySelector('.note'), btn = root.querySelector('form .btn');
+  live.then(on => { if (on) { btn.textContent = 'Gửi đăng ký'; note.textContent = 'Thông tin của bạn chỉ dùng để liên hệ và mở khóa học.'; } });
+  root.querySelector('form').onsubmit = async e => {
     e.preventDefault();
+    if (await live) {
+      btn.disabled = true;
+      try {
+        const v = id => root.querySelector(id).value;
+        await post('orders', { name: v('#ten'), email: v('#email'), phone: v('#sdt'), ref: ref() });
+        root.querySelector('#order').innerHTML = '<h2>Đã nhận đăng ký</h2><p role="status">DeepSPEAKING sẽ liên hệ qua email hoặc số điện thoại bạn vừa nhập để hướng dẫn thanh toán và mở khóa học.</p>';
+      } catch (x) { note.textContent = x.message; note.setAttribute('role', 'alert'); btn.disabled = false; }
+      return;
+    }
     const code = 'DS' + root.querySelector('#sdt').value.replace(/\D/g, '');
     root.querySelector('#order').innerHTML = `<h2>Chuyển khoản</h2><div class="qr">Mã QR sẽ hiện ở đây khi nối tài khoản ngân hàng</div>
     <dl><dt>Số tiền</dt><dd>${PRICE}</dd><dt>Nội dung</dt><dd>${esc(code)}</dd><dt>Trạng thái</dt><dd>Chờ chuyển khoản</dd></dl>
@@ -86,7 +99,10 @@ async function route() {
       if (!L || !(m[4] === 'ket-qua' || stepsOf(L).some(s => s.id === m[4]))) { location.hash = 'lo-trinh'; return; }
       root.className = `p${m[2]}`;
       lesson(root, t, d, +m[2], +m[3], m[4]);
+    } else if (h === 'quan-ly') {
+      (await import('./report.js')).reportPage(root);
     } else if (h === 'gia') price();
+    else if (h === 'cong-tac') partnerPage(root);
     else if (h === 'lo-trinh') await path();
     else await home();
   } catch { root.innerHTML = '<div class="wrap"><p class="note">Chưa tải được bài học. Bạn tải lại trang nhé.</p></div>'; }

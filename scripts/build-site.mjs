@@ -1,14 +1,14 @@
 // Tạo thư mục docs/ để đăng lên GitHub Pages. Kho này công khai nên CHỈ bài học thử được chép vào.
 // Cách chạy: node scripts/build-site.mjs <thư mục bài học>
 // Thư mục bài học có content/topic-NN.json, media/, giong-tu-vung/ và không nằm trong GitHub.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { SOUNDS } from '../web/js/sounds.js';
 
 // Danh sách bài học thử: chủ đề -> mã bài. Bài không có tên ở đây không bao giờ được đăng.
 const TRIAL = { 1: ['1-1', '1-6', '2-1', '2-2'] };
 // Phần chỉ dùng cho chủ app, không đăng.
-const PRIVATE = ['web/js/admin.js', 'web/js/students.js', 'web/css/admin.css', 'web/content', 'web/media'];
+const PRIVATE = ['web/js/admin.js', 'web/js/students.js', 'web/content', 'web/media'];
 
 const from = process.argv[2];
 if (!from) throw new Error('Thiếu thư mục bài học');
@@ -21,14 +21,16 @@ mkdirSync('docs/content'); mkdirSync('docs/media');
 writeFileSync('docs/.nojekyll', '');
 
 const html = readFileSync('web/index.html', 'utf8').replace(/<meta name="claude:search"[^>]*>\n/, '')
-  .replace(/<link rel="stylesheet" href="css\/admin\.css">\n/, '').replace(/<a href="#quan-ly"[^>]*>.*?<\/a>/, '')
+  .replace('css/admin.css', 'css/report.css').replace(/<a href="#quan-ly"[^>]*>.*?<\/a>/, '')
   .replace('<title>DeepSPEAKING app</title>', '<title>DeepSPEAKING</title>\n<meta name="description" content="Tiếng Anh giao tiếp 30 chủ đề cho người Việt. Học thử miễn phí.">');
 writeFileSync('docs/index.html', html);
 const app = readFileSync('web/js/app.js', 'utf8').replace(/^owner\.then.*\n/m, '')
-  .replace(/^import \{ owner \}.*\n/m, '').replace(/    \} else if \(h === 'quan-ly'\) \{[\s\S]*?\n    \} else if/, '    } else if');
-if (/owner|admin|quan-ly/.test(app + html)) throw new Error('Chưa gỡ hết tab Quản lý');
+  .replace(/^import \{ owner \}.*\n/m, '').replace(/(\} else if \(h === 'quan-ly'\) \{)[\s\S]*?\n    \} else if/, "$1\n      (await import('./report.js')).reportPage(root);\n    } else if");
+// Trên web chỉ còn báo cáo affiliate, mở bằng mật khẩu do máy chủ kiểm tra. Danh sách học viên mẫu không đăng.
+if (/owner|admin/.test(app + html) || !app.includes('reportPage(root)')) throw new Error('Chưa gỡ hết tab Quản lý');
 writeFileSync('docs/js/app.js', app);
 rmSync('docs/js/owner.js');
+renameSync('docs/css/admin.css', 'docs/css/report.css');
 
 put('content/topics.json', json('web/content/topics.json').map(({ ready, ...t }) => TRIAL[t.n] ? { ...t, ready: true } : t));
 let text = Object.values(SOUNDS).map(s => s[2]).join(' ');

@@ -1,0 +1,2 @@
+.share-card{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--sand);border-radius:var(--r);padding:16px 20px;min-height:48px}.share-card:hover{background:var(--line)}.share-card b,.share-card small{display:block}.share-card b{font-size:18px}.share-card small{font-size:15px;color:var(--soft)}
+.partner ul{margin-top:20px}.partner h1{font-size:clamp(28px,4vw,40px)}.demo-note{background:var(--sand);border-radius:12px;padding:10px 14px}footer a{text-decoration:underline;display:inline-block;padding:10px 0}
