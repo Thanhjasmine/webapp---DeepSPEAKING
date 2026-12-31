@@ -45,7 +45,7 @@ export default {
     const ask = async (name, ...a) => { const r = await book.call(name, ...a); return r.message ? json({ error: r.message }, r.status) : json(r.data); };
     const mail = () => ctx.waitUntil(book.mail(url.origin));
     try {
-      if (path === '/api/status') return json({ live: true });
+      if (path === '/api/status') return json({ live: true, mail: !!env.MAIL_URL });
       const { success } = await env.LIMIT.limit({ key: `${path.startsWith('/api/admin/') ? 'admin' : 'public'}:${req.headers.get('cf-connecting-ip')}` });
       const admin = path.startsWith('/api/admin/');
       if (admin) {
