@@ -18,6 +18,9 @@
     "vietnam-qr-pay": "^1.6.1"
   },
   "devDependencies": {
+    "@mediabunny/aac-encoder": "^1.66.8",
+    "esbuild": "^0.28.2",
+    "mediabunny": "^1.66.8",
     "soundswallower": "^0.6.3"
   }
 }

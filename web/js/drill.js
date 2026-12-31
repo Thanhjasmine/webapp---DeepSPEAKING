@@ -32,22 +32,22 @@ export function toFix(words) {
 }
 const summary = words => toFix(words).map(f => f.at.map(a => `âm /${SOUNDS[f.ph][0]}/ trong "${a.word}" ${heardAs(a.p)}${a.p.state === 'weak' ? ' (chưa chắc)' : ''}`).join('; ')).join('; ');
 
-// said: chữ trình duyệt nhận được, có thể trống. onResult nhận tóm tắt để dùng cho phần chữa bài.
+// said: chữ trình duyệt nhận được, có thể trống. onResult nhận tóm tắt cho phần chữa bài và điểm cho bài nộp.
+// Người học sang câu khác khi đang chấm thì vẫn chấm nốt, để bài nộp có đủ điểm.
 export async function soundPanel(el, { blob, target, said, onResult = () => {} }) {
   el.innerHTML = '<p class="note">Đang chấm từng âm… Lần đầu cần tải bộ chấm khoảng 6 MB.</p>';
   let eng, words, pcm;
   try {
     [eng, pcm] = await Promise.all([engine(), toPcm(blob)]);
     await new Promise(r => setTimeout(r, 30)); // cho màn hình kịp vẽ trước khi tính
-    if (!el.isConnected) return;
     if (!pcm) { el.innerHTML = '<p class="note">Bản ghi quá nhỏ nên chưa chấm được từng âm. Bạn nói gần micro hơn nhé.</p>'; return; }
     const c = compare(target, said || eng.hear(pcm, [...target.split(/\s+/), ...EXAMPLES]).join(' '));
-    if (c.score < 45) { el.innerHTML = '<p class="note">Câu bạn nói khác câu mẫu nhiều nên chưa chấm được từng âm. Bạn nghe câu mẫu rồi nói lại nhé.</p>'; return; }
+    if (c.score < 45) { onResult('', { off: true }); el.innerHTML = '<p class="note">Câu bạn nói khác câu mẫu nhiều nên chưa chấm được từng âm. Bạn nghe câu mẫu rồi nói lại nhé.</p>'; return; }
     words = eng.assess(pcm, target, new Set(said ? c.fixes.filter(f => f.want && !f.got).map(f => f.at) : []));
   } catch (e) { console.error(e); el.innerHTML = '<p class="note">Chưa tải được bộ chấm từng âm. Bạn kiểm tra mạng rồi nói lại nhé.</p>'; return; }
   if (!words) { el.innerHTML = '<p class="note">Chưa tách được từng âm trong bản ghi này. Bạn nói liền mạch cả câu, rõ hơn một chút nhé.</p>'; return; }
   const list = toFix(words);
-  onResult(summary(words));
+  onResult(summary(words), { sound: phoneScore(words), marks: words.map(w => ({ text: w.word, ok: !w.phones.some(p => p.state === 'bad') })) });
   el.innerHTML = `<p class="big">${phoneScore(words)}<small>/100</small> <span>Độ chuẩn từng âm</span></p>
     <div class="spell" lang="en">${words.map(w => `<span><b>${esc(bare(w.word))}</b><i>${spell(w)}</i></span>`).join('')}</div>
     <p class="note key"><span class="ok">Xanh</span>: đúng. <span class="weak">Cam</span>: chưa rõ. <span class="bad">Đỏ</span>: có thể sai.</p>`

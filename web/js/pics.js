@@ -27,6 +27,7 @@ export const picture = en => {
   const [group, name] = find(en);
   return `<span class="pic" style="--tint:${TINT[GROUPS.indexOf(group) % TINT.length]}">${art(name)}</span>`;
 };
+export const drawing = en => find(en)[1];
 export const pictured = vocab => vocab.filter(v => find(v.en));
 
 // Chọn tối đa n từ mà hình không giống nhau, luôn có từ đầu danh sách.
