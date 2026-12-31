@@ -7,9 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node server/index.js",
-    "test": "node --test test/",
-    "demo": "node scripts/build-demo.js"
+    "start": "node scripts/serve.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

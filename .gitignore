@@ -3,3 +3,6 @@ data/
 media/
 .env
 dist/
+web/content/topic-*.json
+web/media/
+__pycache__/
