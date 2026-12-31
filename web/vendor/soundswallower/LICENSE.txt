@@ -1,6 +1,7 @@
 SoundSwallower 0.6.3 (npm), giấy phép MIT, https://github.com/ReadAlongs/SoundSwallower
 Mô hình âm en-us 16 kHz lấy từ gói PyPI pocketsphinx 5.0.4 (CMUSphinx). Giấy phép của mô hình:
 
+Các tệp mô hình được nén trong model.json, nội dung không đổi. index.js có sửa cách đọc tệp (Module.readFile).
 /* ====================================================================
  * Copyright (c) 2015 Alpha Cephei Inc. All rights
  * reserved.

@@ -34,7 +34,7 @@ const summary = words => toFix(words).map(f => f.at.map(a => `âm /${SOUNDS[f.ph
 
 // said: chữ trình duyệt nhận được, có thể trống. onResult nhận tóm tắt để dùng cho phần chữa bài.
 export async function soundPanel(el, { blob, target, said, onResult = () => {} }) {
-  el.innerHTML = '<p class="note">Đang chấm từng âm… Lần đầu cần tải bộ chấm khoảng 7 MB.</p>';
+  el.innerHTML = '<p class="note">Đang chấm từng âm… Lần đầu cần tải bộ chấm khoảng 6 MB.</p>';
   let eng, words, pcm;
   try {
     [eng, pcm] = await Promise.all([engine(), toPcm(blob)]);

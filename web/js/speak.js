@@ -23,7 +23,7 @@ function fixLength(a) {
 const praise = s => s >= 90 ? 'Rất tốt!' : s >= 70 ? 'Khá ổn, sửa thêm chút nhé.' : 'Nghe lại câu mẫu rồi thử lần nữa.';
 
 export function speaker(box, { target, ipa = '', topic = '', long, free, onScore = () => {}, onStart = () => {} }) {
-  let job, url, said = '', sounds = '', coaching;
+  let job, url, said = '', soundNotes = '', coaching;
   // Phiên âm từng từ, chỉ dùng khi số từ của câu và của phiên âm khớp nhau.
   const sounds = ipa.replace(/^\/|\/$/g, '').trim().split(/\s+/), sound = f => f.want && sounds.length === target.trim().split(/\s+/).length ? sounds[f.at] : '';
   const fixList = c => `<p><b>Chỗ cần sửa</b></p><ul class="fix">${c.fixes.map(f => `<li><p lang="en">${f.got ? `<s>${esc(f.got)}</s> ` : ''}${f.want
@@ -44,7 +44,7 @@ export function speaker(box, { target, ipa = '', topic = '', long, free, onScore
     if (b.dataset.say) { say(b.dataset.say, { rate: 0.8 }); return; }
     if ('coach' in b.dataset) {
       coaching = new AbortController(); b.disabled = true;
-      if (await correct(box.querySelector('.coach'), { target, said, topic, sounds }, coaching.signal)) b.hidden = true;
+      if (await correct(box.querySelector('.coach'), { target, said, topic, sounds: soundNotes }, coaching.signal)) b.hidden = true;
       b.disabled = false;
       return;
     }
@@ -62,7 +62,7 @@ export function speaker(box, { target, ipa = '', topic = '', long, free, onScore
     if (r.error === 'cancelled' || !box.isConnected) { if (r.url) URL.revokeObjectURL(r.url); return; }
     if (url) URL.revokeObjectURL(url);
     url = r.url;
-    said = r.text; sounds = '';
+    said = r.text; soundNotes = '';
     let body = '';
     if (r.text && free) {
       const n = r.text.trim().split(/\s+/).length;
@@ -80,7 +80,7 @@ export function speaker(box, { target, ipa = '', topic = '', long, free, onScore
     if (r.blob && !free) body += '<div class="sounds"></div>';
     draw(body);
     const panel = box.querySelector('.sounds');
-    if (panel) soundPanel(panel, { blob: r.blob, target, said: r.text, onResult: s => { sounds = s; } });
+    if (panel) soundPanel(panel, { blob: r.blob, target, said: r.text, onResult: s => { soundNotes = s; } });
     if (r.text) ready.then(ok => { const c = box.querySelector('[data-coach]'); if (c && ok) c.hidden = false; });
     const a = box.querySelector('audio');
     if (a) fixLength(a);

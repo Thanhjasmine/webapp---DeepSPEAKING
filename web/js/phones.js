@@ -4,7 +4,8 @@ import { VOWELS as V } from './sounds.js';
 import { number } from './score.js';
 
 // Âm đúng: các âm hay bị nói nhầm thành. '-' là bỏ mất âm.
-const MISTAKES = { TH: ['T', 'S', 'F'], DH: ['D', 'Z'], S: ['SH', '-'], Z: ['S', '-'], SH: ['S'], ZH: ['Z', 'SH'], CH: ['T', 'SH'], JH: ['Z', 'CH'], T: ['-'], D: ['-', 'T'], K: ['-', 'G'], G: ['K', '-'], P: ['B', '-'], B: ['P'], F: ['P', '-'], V: ['B', 'Y', '-'], W: ['V'], R: ['Z', 'L'], L: ['N', '-'], N: ['L', '-'], NG: ['N'], M: ['-'], IY: ['IH'], IH: ['IY'], EH: ['AE', 'EY'], AE: ['EH', 'AA'], AA: ['AO', 'AH'], AO: ['OW', 'AA'], OW: ['AO'], UW: ['UH'], UH: ['UW'], AH: ['AA'], ER: ['AH'], EY: ['EH'], AY: ['AA'], AW: ['AA'], OY: ['AO'] };
+// Không xét các khác biệt do giọng Anh, Mỹ (như up, talk, work), vì người bản xứ cũng nói khác nhau.
+const MISTAKES = { TH: ['T', 'S', 'F'], DH: ['D', 'Z'], S: ['SH', '-'], Z: ['S', '-'], SH: ['S'], ZH: ['Z', 'SH'], CH: ['T', 'SH'], JH: ['Z', 'CH'], T: ['-'], D: ['-', 'T'], K: ['-'], G: ['K', '-'], P: ['B', '-'], B: ['P'], F: ['P', '-'], V: ['B', 'Y', '-'], W: ['V'], R: ['Z', 'L'], L: ['N', '-'], N: ['L', '-'], NG: ['N'], M: ['-'], IY: ['IH'], IH: ['IY'], EH: ['EY'], AE: ['EH', 'AA'], AA: ['AO', 'AH'], AO: ['OW'], OW: ['AO'], UW: ['UH'], UH: ['UW'], EY: ['EH'], AY: ['AA'], AW: ['AA'], OY: ['AO'] };
 // Từ chức năng thường đọc lướt, nguyên âm thay đổi nhiều nên không chấm nguyên âm.
 const LIGHT = new Set("a an the to at in on of for and or do does is are am my your i'm i'd that's it can me with some so am pm".split(' '));
 // Mức chắc chắn cần có trước khi báo lỗi. SURE: báo sai. MAYBE: chỉ nhắc là chưa rõ.
@@ -35,7 +36,7 @@ export function makeEngine(decoder, dict) {
     if (LIGHT.has(word) && V.has(ph)) return [];
     return (MISTAKES[ph] || []).filter(q => {
       if (q === '-') return coda && ps.length > 1 && !(end && next && !V.has(next) && 'TD'.includes(ph)); // âm t, d nối sang phụ âm sau được bỏ tự nhiên
-      return !(['D', 'G'].includes(ph) && !end);
+      return ph === 'P' ? !i : !(['D', 'G'].includes(ph) && !end);
     }).map(q => ({ i, q }));
   });
   // said[i]: âm thực sự nghe được ở vị trí i của cách đọc đúng
@@ -96,12 +97,16 @@ const FEATURES = { samprate: 16000, lowerf: 130, upperf: 6800, nfilt: 25, transf
 export const CONFIG = { ...FEATURES, loglevel: 'FATAL', beam: 1e-80, wbeam: 1e-60, pbeam: 1e-80 };
 
 let loading;
-// Tải bộ chấm âm một lần, khoảng 7 MB, khi người học bấm nói lần đầu.
+// Tải bộ chấm âm một lần, khoảng 6 MB, khi người học bấm nói lần đầu.
 export const engine = () => loading ??= (async () => {
   const base = new URL('../vendor/soundswallower/', import.meta.url).href;
-  const [{ default: create }, dict] = await Promise.all([import('../vendor/soundswallower/index.js'), fetch('content/phones.json').then(r => { if (!r.ok) throw new Error('phones.json'); return r.json(); })]);
-  const lib = await create({ defaultModel: null, locateFile: f => base + f });
-  const d = new lib.Decoder({ ...CONFIG, mdef: base + 'mdef.bin', mean: base + 'means.bin', var: base + 'variances.bin', sendump: base + 'sendump.bin', tmat: base + 'transition_matrices.bin', featparams: base + 'features.json' });
+  const json = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
+  const [{ default: create }, dict, model] = await Promise.all([import('../vendor/soundswallower/index.js'), json('content/phones.json'), json(base + 'model.json')]);
+  const unzip = b64 => new Response(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip')));
+  // Bộ thư viện đọc tệp theo tên. Trả về phần đã giải nén, tên lạ thì báo không có.
+  const readFile = async name => model[name] ? unzip(model[name]) : name === 'features' ? new Response(JSON.stringify(FEATURES)) : new Response('', { status: 404 });
+  const lib = await create({ defaultModel: null, locateFile: f => base + f, readFile });
+  const d = new lib.Decoder({ ...CONFIG, mdef: 'mdef', mean: 'means', var: 'variances', sendump: 'sendump', tmat: 'transition_matrices', featparams: 'features' });
   await d.initialize();
   return makeEngine(d, dict);
 })().catch(e => { loading = null; throw e; });

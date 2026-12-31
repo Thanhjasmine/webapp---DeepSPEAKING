@@ -56,3 +56,28 @@ test('gợi ý sửa đúng loại lỗi', () => {
   assert.match(tip({ want: 'three', got: 'tree' }), /“th”/);
   assert.match(tip({ want: '', got: 'um' }), /đệm/);
 });
+
+// Chấm từng âm. Bộ so âm được thay bằng bản giả: chỉ kiểm phần chọn biến thể và đọc kết quả.
+import { makeEngine, phoneScore } from '../web/js/phones.js';
+import { SOUNDS } from '../web/js/sounds.js';
+const dict = JSON.parse(readFileSync('web/content/phones.json'));
+// said: các cách đọc thật của từng từ; bản giả chọn đúng cách đó nếu có trong lựa chọn
+const fake = said => { const ids = {}; let g; return { add_words: ([k, p]) => { ids[k] = p; }, set_grammar: s => { g = s.split('<s> = ')[1]; }, start() {}, stop() {}, process_audio() {},
+  get_text: () => (g.match(/\([^)]*\)|x\d+/g) || []).map((slot, i) => { const o = slot.match(/x\d+/g); return o.find(k => ids[k] === said[i]) || o[0]; }).join(' ') }; };
+test('chỉ ra đúng âm sai và âm bị bỏ', () => {
+  const r = makeEngine(fake(['S IH NG K', 'HH AW']), dict).assess(null, 'Think house.');
+  assert.deepEqual(r[0].phones[0], { ph: 'TH', state: 'bad', got: 'S' });
+  assert.deepEqual(r[1].phones[2], { ph: 'S', state: 'bad', got: '-' });
+  assert.equal(phoneScore(r), 71);
+});
+test('hai âm sai trong một từ, giờ giấc và từ bị bỏ qua', () => {
+  const e = makeEngine(fake(['T IY T']), dict);
+  assert.equal(e.assess(null, 'at 5:30 a.m.')[1].phones.length, 'F AY V TH ER T IY'.split(' ').length);
+  assert.deepEqual(e.assess(null, 'the teeth', new Set([0])).map(w => w.at), [1]);
+  assert.equal(e.assess(null, 'xyzzy'), null);
+});
+test('mọi từ luyện âm và mọi từ trong bài đều có phiên âm', () => {
+  const e = makeEngine(fake([]), dict);
+  for (const [ph, s] of Object.entries(SOUNDS)) for (const w of s[2].split(' ')) assert.ok(dict[w]?.some(p => p.split(' ').includes(ph)), `${ph} ${w}`);
+  if (existsSync('web/content/topic-01.json')) for (const l of JSON.parse(readFileSync('web/content/topic-01.json')).parts.flatMap(p => p.lessons).flatMap(l => l.lines)) for (const w of l.en.replace(/[-–—]/g, ' ').split(/\s+/)) if (/\w/.test(w)) assert.ok(e.known(w), w);
+});
